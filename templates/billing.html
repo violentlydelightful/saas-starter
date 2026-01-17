@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Billing - SaaS Starter{% endblock %}
+
+{% block body_class %}app-page{% endblock %}
+
+{% block content %}
+<div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <a href="/" class="logo">🚀 SaaS Starter</a>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-item">
+                <span>📊</span> Dashboard
+            </a>
+            <a href="/settings" class="nav-item">
+                <span>⚙️</span> Settings
+            </a>
+            <a href="/billing" class="nav-item active">
+                <span>💳</span> Billing
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <a href="/logout" class="btn-logout">Log out</a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="page-header">
+            <h1>Billing</h1>
+            {% if demo_mode %}
+            <span class="demo-badge">Demo Mode</span>
+            {% endif %}
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <!-- Current Plan -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Current Plan</h2>
+            </div>
+            <div class="card-body">
+                <div class="current-plan">
+                    <div class="plan-info">
+                        <h3>{{ subscription.plan_name }}</h3>
+                        <p class="plan-price">${{ subscription.price }}/month</p>
+                    </div>
+                    <div class="plan-status">
+                        <span class="status-badge {{ subscription.status }}">{{ subscription.status | title }}</span>
+                    </div>
+                </div>
+                <div class="plan-features">
+                    <ul>
+                        {% for feature in subscription.features %}
+                        <li>✓ {{ feature }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="plan-period">
+                    <p>Current period: {{ subscription.current_period_start[:10] }} to {{ subscription.current_period_end[:10] }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Available Plans -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Available Plans</h2>
+            </div>
+            <div class="card-body">
+                <div class="plans-grid">
+                    {% for plan_id, plan in plans.items() %}
+                    <div class="plan-card {% if subscription.plan == plan_id %}current{% endif %}">
+                        {% if subscription.plan == plan_id %}
+                        <span class="current-badge">Current</span>
+                        {% endif %}
+                        <h3>{{ plan.name }}</h3>
+                        <div class="plan-price">${{ plan.price }}<span>/month</span></div>
+                        <ul>
+                            {% for feature in plan.features %}
+                            <li>✓ {{ feature }}</li>
+                            {% endfor %}
+                        </ul>
+                        {% if subscription.plan != plan_id %}
+                        <button onclick="upgradeTo('{{ plan_id }}')" class="btn-primary btn-full">
+                            {% if plan.price > subscription.price %}Upgrade{% else %}Downgrade{% endif %}
+                        </button>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Method -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Payment Method</h2>
+            </div>
+            <div class="card-body">
+                {% if demo_mode %}
+                <p class="empty-state">Payment methods are managed through Stripe. Configure STRIPE_SECRET_KEY to enable.</p>
+                {% else %}
+                <div class="payment-method">
+                    <span class="card-brand">💳 •••• •••• •••• 4242</span>
+                    <button class="btn-secondary">Update</button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Cancel Subscription -->
+        {% if subscription.plan != 'free' %}
+        <div class="card danger">
+            <div class="card-header">
+                <h2>Cancel Subscription</h2>
+            </div>
+            <div class="card-body">
+                <p>If you cancel, you'll be downgraded to the Free plan at the end of your billing period.</p>
+                <button onclick="cancelSubscription()" class="btn-danger">Cancel Subscription</button>
+            </div>
+        </div>
+        {% endif %}
+    </main>
+</div>
+
+<script>
+async function upgradeTo(plan) {
+    if (!confirm(`Upgrade to ${plan} plan?`)) return;
+
+    try {
+        const response = await fetch('/api/upgrade', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ plan })
+        });
+        const data = await response.json();
+        alert(data.message);
+        location.reload();
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+}
+
+async function cancelSubscription() {
+    if (!confirm('Are you sure you want to cancel your subscription?')) return;
+
+    try {
+        const response = await fetch('/api/cancel-subscription', {
+            method: 'POST'
+        });
+        const data = await response.json();
+        alert(data.message);
+        location.reload();
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+}
+</script>
+{% endblock %}

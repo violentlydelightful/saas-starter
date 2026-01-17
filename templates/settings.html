@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - SaaS Starter{% endblock %}
+
+{% block body_class %}app-page{% endblock %}
+
+{% block content %}
+<div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <a href="/" class="logo">🚀 SaaS Starter</a>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-item">
+                <span>📊</span> Dashboard
+            </a>
+            <a href="/settings" class="nav-item active">
+                <span>⚙️</span> Settings
+            </a>
+            <a href="/billing" class="nav-item">
+                <span>💳</span> Billing
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <a href="/logout" class="btn-logout">Log out</a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="page-header">
+            <h1>Settings</h1>
+            {% if demo_mode %}
+            <span class="demo-badge">Demo Mode</span>
+            {% endif %}
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <!-- Profile Settings -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Profile</h2>
+            </div>
+            <div class="card-body">
+                <form method="POST" class="settings-form">
+                    <div class="form-group">
+                        <label for="name">Full Name</label>
+                        <input type="text" id="name" name="name" value="{{ user.name }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" value="{{ user.email }}" disabled>
+                        <p class="form-hint">Email cannot be changed</p>
+                    </div>
+                    <button type="submit" class="btn-primary">Save Changes</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Change Password -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Change Password</h2>
+            </div>
+            <div class="card-body">
+                <form method="POST" class="settings-form">
+                    <div class="form-group">
+                        <label for="current_password">Current Password</label>
+                        <input type="password" id="current_password" name="current_password">
+                    </div>
+                    <div class="form-group">
+                        <label for="new_password">New Password</label>
+                        <input type="password" id="new_password" name="new_password" minlength="8">
+                        <p class="form-hint">At least 8 characters</p>
+                    </div>
+                    <button type="submit" class="btn-primary">Update Password</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- API Key -->
+        <div class="card">
+            <div class="card-header">
+                <h2>API Key</h2>
+            </div>
+            <div class="card-body">
+                <div class="api-key-display">
+                    <code id="api-key">demo_api_key_{{ user.id }}</code>
+                    <button onclick="copyApiKey()" class="btn-secondary">Copy</button>
+                </div>
+                <p class="form-hint">Use this key to authenticate API requests</p>
+            </div>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="card danger">
+            <div class="card-header">
+                <h2>Danger Zone</h2>
+            </div>
+            <div class="card-body">
+                <p>Deleting your account is permanent and cannot be undone.</p>
+                <button class="btn-danger" onclick="confirmDelete()">Delete Account</button>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+function copyApiKey() {
+    const key = document.getElementById('api-key').textContent;
+    navigator.clipboard.writeText(key);
+    alert('API key copied!');
+}
+
+function confirmDelete() {
+    if (confirm('Are you sure you want to delete your account? This cannot be undone.')) {
+        alert('Account deletion would happen here in production.');
+    }
+}
+</script>
+{% endblock %}

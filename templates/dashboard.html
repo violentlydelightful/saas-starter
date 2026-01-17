@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - SaaS Starter{% endblock %}
+
+{% block body_class %}app-page{% endblock %}
+
+{% block content %}
+<div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <a href="/" class="logo">🚀 SaaS Starter</a>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-item active">
+                <span>📊</span> Dashboard
+            </a>
+            <a href="/settings" class="nav-item">
+                <span>⚙️</span> Settings
+            </a>
+            <a href="/billing" class="nav-item">
+                <span>💳</span> Billing
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <span class="user-name">{{ user.name or user.email }}</span>
+                <span class="user-plan">{{ subscription.plan_name }} Plan</span>
+            </div>
+            <a href="/logout" class="btn-logout">Log out</a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="page-header">
+            <h1>Dashboard</h1>
+            {% if demo_mode %}
+            <span class="demo-badge">Demo Mode</span>
+            {% endif %}
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">📈</div>
+                <div class="stat-content">
+                    <span class="stat-value">{{ subscription.api_calls_used }}</span>
+                    <span class="stat-label">API Calls Used</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🎯</div>
+                <div class="stat-content">
+                    <span class="stat-value">{{ subscription.api_calls_limit }}</span>
+                    <span class="stat-label">Monthly Limit</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📅</div>
+                <div class="stat-content">
+                    <span class="stat-value">{{ subscription.plan_name }}</span>
+                    <span class="stat-label">Current Plan</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">✅</div>
+                <div class="stat-content">
+                    <span class="stat-value">{{ subscription.status | title }}</span>
+                    <span class="stat-label">Status</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Usage Progress -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Usage This Month</h2>
+            </div>
+            <div class="card-body">
+                <div class="usage-bar">
+                    <div class="usage-fill" style="width: {{ (subscription.api_calls_used / subscription.api_calls_limit * 100) | int }}%"></div>
+                </div>
+                <div class="usage-info">
+                    <span>{{ subscription.api_calls_used }} / {{ subscription.api_calls_limit }} API calls</span>
+                    <span>{{ ((subscription.api_calls_used / subscription.api_calls_limit) * 100) | round(1) }}% used</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Quick Actions</h2>
+            </div>
+            <div class="card-body">
+                <div class="actions-grid">
+                    <button onclick="testApiCall()" class="action-btn">
+                        <span>🔌</span>
+                        <span>Test API Call</span>
+                    </button>
+                    <a href="/billing" class="action-btn">
+                        <span>⬆️</span>
+                        <span>Upgrade Plan</span>
+                    </a>
+                    <a href="/settings" class="action-btn">
+                        <span>⚙️</span>
+                        <span>Settings</span>
+                    </a>
+                    <button onclick="copyApiKey()" class="action-btn">
+                        <span>🔑</span>
+                        <span>Copy API Key</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Recent Activity</h2>
+            </div>
+            <div class="card-body">
+                {% if recent_usage %}
+                <div class="activity-list">
+                    {% for log in recent_usage %}
+                    <div class="activity-item">
+                        <span class="activity-icon">🔌</span>
+                        <span class="activity-text">API call to {{ log.endpoint }}</span>
+                        <span class="activity-time">{{ log.timestamp.split('T')[1].split('.')[0] }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="empty-state">No recent activity. Try making an API call!</p>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+async function testApiCall() {
+    try {
+        const response = await fetch('/api/data');
+        const data = await response.json();
+        alert(JSON.stringify(data, null, 2));
+        location.reload();
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+}
+
+function copyApiKey() {
+    navigator.clipboard.writeText('demo_api_key_{{ user.id }}');
+    alert('API key copied to clipboard!');
+}
+</script>
+{% endblock %}
